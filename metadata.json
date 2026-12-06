@@ -1,0 +1,8 @@
+{
+  "name": "The Memory Museum",
+  "description": "A futuristic 3D digital museum and social community platform to preserve personal archives, village heritage, historical records, friendships, and private conversations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
