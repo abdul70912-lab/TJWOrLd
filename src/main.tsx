@@ -56,6 +56,12 @@ window.addEventListener('unhandledrejection', (event) => {
   }
 });
 
+declare global {
+  interface Window {
+    __MUSEUM_MOUNTED__?: boolean;
+  }
+}
+
 const container = document.getElementById('root');
 if (container) {
   try {
@@ -66,6 +72,7 @@ if (container) {
         </ErrorBoundary>
       </StrictMode>,
     );
+    window.__MUSEUM_MOUNTED__ = true;
   } catch (err) {
     renderBootFallback(err instanceof Error ? err.message : 'Unable to start The Memory Museum.');
   }
