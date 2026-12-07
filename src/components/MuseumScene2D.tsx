@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowUpRight, Compass, Sparkles } from 'lucide-react';
 import { AppSection, LanguageCode } from '../types/museum';
 import { t } from '../lib/i18n';
+import { MUSEUM_ASSETS } from '../lib/assets';
 
 interface MuseumScene2DProps {
   lang: LanguageCode;
@@ -21,28 +22,28 @@ const WINGS: {
     section: 'my-museum',
     title: 'My Personal Vault',
     subtitle: 'Photos, videos, PDFs, documents, audio & APK archives',
-    image: '/src/assets/images/memory_vault_relic_1796595980088.jpg',
+    image: MUSEUM_ASSETS.vaultRelic,
     accent: 'text-cyan-300',
   },
   {
     section: 'history',
     title: 'History Museum',
     subtitle: 'Verified heritage timelines, documents & civic milestones',
-    image: '/src/assets/images/history_archive_exhibit_1796595979539.jpg',
+    image: MUSEUM_ASSETS.historyArchive,
     accent: 'text-amber-300',
   },
   {
     section: 'village',
     title: 'My Village Pavilion',
     subtitle: 'Streets, landscapes, folk traditions & ancestral roots',
-    image: '/src/assets/images/village_heritage_landscape_1796595979627.jpg',
+    image: MUSEUM_ASSETS.villageHeritage,
     accent: 'text-violet-300',
   },
   {
     section: 'feed',
     title: 'Community & Friends',
     subtitle: 'Shared stories, public exhibitions & personal connections',
-    image: '/src/assets/images/community_observatory_1796595980553.jpg',
+    image: MUSEUM_ASSETS.communityObservatory,
     accent: 'text-cyan-200',
   },
 ];
@@ -57,7 +58,7 @@ export const MuseumScene2D: React.FC<MuseumScene2DProps> = ({
     <div className="relative rounded-2xl overflow-hidden border border-slate-800/80 bg-[#090f24]">
       <div className="relative h-[420px] sm:h-[480px] w-full overflow-hidden">
         <img
-          src="/src/assets/images/museum_grand_atrium_1796595978448.jpg"
+          src={MUSEUM_ASSETS.atriumBanner}
           alt="The Memory Museum Grand Atrium"
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover object-center"

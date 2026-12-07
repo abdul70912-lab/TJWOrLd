@@ -30,6 +30,7 @@ import {
   sanitizeSafeUrl,
   uploadMuseumFile,
 } from '../lib/api';
+import { MUSEUM_ASSETS } from '../lib/assets';
 import {
   LanguageCode,
   MemoryItem,
@@ -85,7 +86,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
       <div className="rounded-2xl overflow-hidden bg-[#090f24] border border-slate-800/80">
         <div className="relative h-56 sm:h-72 bg-slate-900">
           <img
-            src={profile.coverUrl || '/src/assets/images/museum_grand_atrium_1796595978448.jpg'}
+            src={sanitizeSafeUrl(profile.coverUrl) || MUSEUM_ASSETS.atriumBanner}
             alt="Cover"
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
@@ -106,7 +107,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-end gap-5 -mt-16 relative z-10">
             <div className="relative w-28 h-28 shrink-0">
               <img
-                src={profile.avatarUrl || '/src/assets/images/memory_vault_relic_1796595980088.jpg'}
+                src={sanitizeSafeUrl(profile.avatarUrl) || MUSEUM_ASSETS.vaultRelic}
                 alt={profile.displayName}
                 referrerPolicy="no-referrer"
                 className="w-28 h-28 rounded-2xl object-cover border-4 border-[#090f24]"

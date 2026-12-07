@@ -1,8 +1,8 @@
 import crypto from 'crypto';
 import dotenv from 'dotenv';
-import express, { Request, Response, NextFunction } from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
-import { DecodedIdToken, getAuth } from 'firebase-admin/auth';
+import { type DecodedIdToken, getAuth } from 'firebase-admin/auth';
 import fs from 'fs';
 import http from 'http';
 import multer from 'multer';
@@ -11,7 +11,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 
 dotenv.config();
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 const BOOTSTRAP_ADMIN_EMAIL = 'abdul70912@gmail.com';
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 const LEDGER_PATH = path.resolve(UPLOADS_DIR, '.ledger.json');
@@ -33,15 +33,21 @@ interface FirebaseAppletConfig {
   projectId: string;
 }
 
-const firebaseConfigRaw = fs.readFileSync(
-  path.resolve(process.cwd(), 'firebase-applet-config.json'),
-  'utf8',
-);
-const firebaseConfig = JSON.parse(firebaseConfigRaw) as FirebaseAppletConfig;
+let resolvedProjectId = process.env.FIREBASE_PROJECT_ID || process.env.GOOGLE_CLOUD_PROJECT || '';
+const firebaseConfigPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+if (fs.existsSync(firebaseConfigPath)) {
+  try {
+    const firebaseConfigRaw = fs.readFileSync(firebaseConfigPath, 'utf8');
+    const parsed = JSON.parse(firebaseConfigRaw) as FirebaseAppletConfig;
+    if (parsed?.projectId) resolvedProjectId = parsed.projectId;
+  } catch {
+    // Use env fallback
+  }
+}
 
 const adminApp = getApps().length
   ? getApp()
-  : initializeApp({ projectId: firebaseConfig.projectId });
+  : initializeApp(resolvedProjectId ? { projectId: resolvedProjectId } : undefined);
 const adminAuth = getAuth(adminApp);
 
 interface FileRecord {
@@ -873,9 +879,14 @@ async function startServer(): Promise<void> {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
+    const distIndex = path.resolve(distDir, 'index.html');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(distDir, 'index.html'));
+      if (!fs.existsSync(distIndex)) {
+        res.status(503).send('Production bundle not built yet. Run "npm run build" first.');
+        return;
+      }
+      res.sendFile(distIndex);
     });
   }
 

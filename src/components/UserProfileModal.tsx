@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { downloadProtectedFile, sanitizeSafeUrl } from '../lib/api';
+import { MUSEUM_ASSETS } from '../lib/assets';
 import { ProtectedMedia } from './ProtectedMedia';
 import {
   CommunityPost,
@@ -139,10 +140,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       <div className="w-full max-w-3xl rounded-2xl bg-[#0b1128] border border-slate-700 overflow-hidden my-8">
         <div className="relative h-44 bg-slate-900">
           <img
-            src={
-              sanitizeSafeUrl(user.coverUrl) ||
-              '/src/assets/images/community_observatory_1796595980553.jpg'
-            }
+            src={sanitizeSafeUrl(user.coverUrl) || MUSEUM_ASSETS.communityObservatory}
             alt={user.displayName}
             referrerPolicy="no-referrer"
             className="w-full h-full object-cover"
@@ -169,10 +167,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-center gap-4">
               <img
-                src={
-                  sanitizeSafeUrl(user.avatarUrl) ||
-                  '/src/assets/images/memory_vault_relic_1796595980088.jpg'
-                }
+                src={sanitizeSafeUrl(user.avatarUrl) || MUSEUM_ASSETS.vaultRelic}
                 alt={user.displayName}
                 referrerPolicy="no-referrer"
                 className="w-16 h-16 rounded-full object-cover border-2 border-cyan-400 shrink-0"

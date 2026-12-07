@@ -35,6 +35,7 @@ import {
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { sanitizeSafeUrl, uploadMuseumFile } from '../lib/api';
+import { MUSEUM_ASSETS } from '../lib/assets';
 import {
   CommunityPost,
   Friendship,
@@ -274,10 +275,7 @@ export const FriendsView: React.FC<FriendsViewProps> = ({
                     className="shrink-0"
                   >
                     <img
-                      src={
-                        sanitizeSafeUrl(u.avatarUrl) ||
-                        '/src/assets/images/memory_vault_relic_1796595980088.jpg'
-                      }
+                      src={sanitizeSafeUrl(u.avatarUrl) || MUSEUM_ASSETS.vaultRelic}
                       alt={u.displayName}
                       referrerPolicy="no-referrer"
                       className="w-12 h-12 rounded-full object-cover border border-slate-700 hover:border-cyan-400"
@@ -800,10 +798,7 @@ export const PublicFeedView: React.FC<PublicFeedViewProps> = ({
                     className="flex items-center gap-3 text-left group"
                   >
                     <img
-                      src={
-                        sanitizeSafeUrl(post.authorAvatar) ||
-                        '/src/assets/images/memory_vault_relic_1796595980088.jpg'
-                      }
+                      src={sanitizeSafeUrl(post.authorAvatar) || MUSEUM_ASSETS.vaultRelic}
                       alt={post.authorName}
                       referrerPolicy="no-referrer"
                       className="w-10 h-10 rounded-full object-cover border border-slate-700 group-hover:border-cyan-400"

@@ -31,6 +31,7 @@ import {
   uploadMuseumFile,
 } from '../lib/api';
 import { ProtectedMedia } from './ProtectedMedia';
+import { MUSEUM_ASSETS } from '../lib/assets';
 import { ChatMessage, ChatThread, UserProfile } from '../types/museum';
 
 interface PrivateChatProps {
@@ -436,10 +437,7 @@ export const PrivateChat: React.FC<PrivateChatProps> = ({
                   }`}
                 >
                   <img
-                    src={
-                      sanitizeSafeUrl(u.avatarUrl) ||
-                      '/src/assets/images/memory_vault_relic_1796595980088.jpg'
-                    }
+                    src={sanitizeSafeUrl(u.avatarUrl) || MUSEUM_ASSETS.vaultRelic}
                     alt={u.displayName}
                     referrerPolicy="no-referrer"
                     className="w-10 h-10 rounded-full object-cover border border-slate-700 shrink-0"
@@ -467,10 +465,7 @@ export const PrivateChat: React.FC<PrivateChatProps> = ({
             <div className="px-5 py-3.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <img
-                  src={
-                    sanitizeSafeUrl(selectedPartner.avatarUrl) ||
-                    '/src/assets/images/memory_vault_relic_1796595980088.jpg'
-                  }
+                  src={sanitizeSafeUrl(selectedPartner.avatarUrl) || MUSEUM_ASSETS.vaultRelic}
                   alt={selectedPartner.displayName}
                   referrerPolicy="no-referrer"
                   className="w-9 h-9 rounded-full object-cover border border-slate-700"

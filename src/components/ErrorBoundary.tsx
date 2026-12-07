@@ -5,11 +5,16 @@ interface ErrorBoundaryState {
   message: string;
 }
 
+interface ErrorBoundaryProps {
+  children: React.ReactNode;
+  fallback?: React.ReactNode;
+}
+
 export class ErrorBoundary extends React.Component<
-  { children: React.ReactNode },
+  ErrorBoundaryProps,
   ErrorBoundaryState
 > {
-  constructor(props: { children: React.ReactNode }) {
+  constructor(props: ErrorBoundaryProps) {
     super(props);
     this.state = { hasError: false, message: '' };
   }
@@ -20,6 +25,9 @@ export class ErrorBoundary extends React.Component<
 
   override render() {
     if (this.state.hasError) {
+      if (this.props.fallback !== undefined) {
+        return <>{this.props.fallback}</>;
+      }
       let friendly = this.state.message;
       try {
         const parsed = JSON.parse(this.state.message) as { error?: string; operationType?: string; path?: string };

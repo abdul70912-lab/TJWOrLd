@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -52,10 +52,12 @@ import {
   auth,
   BOOTSTRAP_ADMIN_EMAIL,
   db,
+  firebaseInitError,
   googleProvider,
   makePairId,
   testConnection,
 } from './lib/firebase';
+import { MUSEUM_ASSETS } from './lib/assets';
 import { verifyLoginSessionMode } from './lib/api';
 import { t } from './lib/i18n';
 import {
@@ -72,7 +74,7 @@ import {
   UserPrivateSettings,
   UserProfile,
 } from './types/museum';
-import { MuseumScene3D } from './components/MuseumScene3D';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { MuseumScene2D } from './components/MuseumScene2D';
 import { ArchiveExplorer } from './components/ArchiveExplorer';
 import { UploadArtifactModal } from './components/UploadArtifactModal';
@@ -86,6 +88,10 @@ import {
 import { LoginModeModal } from './components/LoginModeModal';
 import { ProtectedMedia } from './components/ProtectedMedia';
 import { UserProfileModal } from './components/UserProfileModal';
+
+const MuseumScene3D = lazy(() =>
+  import('./components/MuseumScene3D').then((m) => ({ default: m.MuseumScene3D })),
+);
 
 function toMillis(ts: unknown): number {
   if (!ts || typeof ts !== 'object') return 0;
@@ -116,9 +122,10 @@ export default function App() {
   );
 
   const [section, setSectionState] = useState<AppSection>('home');
+  const sectionRef = useRef<AppSection>('home');
   const [sectionHistory, setSectionHistory] = useState<AppSection[]>([]);
   const [use2D, setUse2D] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
   const [webglSupported] = useState<boolean>(() => {
@@ -152,7 +159,7 @@ export default function App() {
   const [globalSearch, setGlobalSearch] = useState('');
   const [showNotifications, setShowNotifications] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [authError, setAuthError] = useState('');
+  const [authError, setAuthError] = useState(firebaseInitError || '');
 
   // WebSocket presence, typing & live push notifications
   const [onlineUids, setOnlineUids] = useState<Set<string>>(new Set());
@@ -184,26 +191,32 @@ export default function App() {
   const lang: LanguageCode = profile?.language || 'en';
   const theme: ThemeCode = profile?.theme || 'obsidian';
 
+  useEffect(() => {
+    sectionRef.current = section;
+  }, [section]);
+
   const navigateTo = useCallback((next: AppSection) => {
-    setSectionState((current) => {
-      if (current === next) return current;
-      setSectionHistory((hist) => [...hist.slice(-19), current]);
-      try {
-        window.history.pushState({ museumSection: next }, '', `#${next}`);
-      } catch {
-        // Ignore history restrictions in sandboxed iframes
-      }
-      return next;
-    });
+    const current = sectionRef.current;
+    if (current === next) return;
+    sectionRef.current = next;
+    setSectionHistory((hist) => [...hist.slice(-19), current]);
+    setSectionState(next);
+    try {
+      window.history.pushState({ museumSection: next }, '', `#${next}`);
+    } catch {
+      // Ignore history restrictions in sandboxed iframes
+    }
   }, []);
 
   const goBack = useCallback(() => {
     setSectionHistory((hist) => {
       if (hist.length === 0) {
+        sectionRef.current = 'home';
         setSectionState('home');
         return hist;
       }
       const prev = hist[hist.length - 1];
+      sectionRef.current = prev;
       setSectionState(prev);
       return hist.slice(0, -1);
     });
@@ -1387,11 +1400,31 @@ export default function App() {
                 onSwitchTo3D={() => setUse2D(false)}
               />
             ) : (
-              <MuseumScene3D
-                lang={lang}
-                onSelectSection={navigateTo}
-                onFallbackTo2D={() => setUse2D(true)}
-              />
+              <ErrorBoundary
+                fallback={
+                  <MuseumScene2D
+                    lang={lang}
+                    webglSupported={false}
+                    onSelectSection={navigateTo}
+                  />
+                }
+              >
+                <Suspense
+                  fallback={
+                    <MuseumScene2D
+                      lang={lang}
+                      webglSupported={webglSupported}
+                      onSelectSection={navigateTo}
+                    />
+                  }
+                >
+                  <MuseumScene3D
+                    lang={lang}
+                    onSelectSection={navigateTo}
+                    onFallbackTo2D={() => setUse2D(true)}
+                  />
+                </Suspense>
+              </ErrorBoundary>
             )}
 
             {/* Always-Visible Upload Studio Strip */}
@@ -1503,7 +1536,7 @@ export default function App() {
                   className="w-full h-full object-cover lg:h-full"
                   fallback={
                     <img
-                      src="/src/assets/images/memory_vault_relic_1796595980088.jpg"
+                      src={MUSEUM_ASSETS.vaultRelic}
                       alt={memoryOfTheDay?.title || 'Memory Vault Relic'}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover lg:h-full"
@@ -1575,7 +1608,7 @@ export default function App() {
             section="personal"
             title="My Personal Museum & Digital Vault"
             subtitle="Organize your photographs, videos, PDFs, documents, APK builds, audio recordings, and private vault treasures."
-            bannerImage="/src/assets/images/memory_vault_relic_1796595980088.jpg"
+            bannerImage={MUSEUM_ASSETS.vaultRelic}
             memories={memories}
             favoriteIds={favoriteIds}
             recentlyViewedIds={recentlyViewedIds}
@@ -1597,7 +1630,7 @@ export default function App() {
             section="history"
             title="History Museum & Timelines"
             subtitle="Historical photographs, verified events, archival manuscripts, local heritage, and documented citations."
-            bannerImage="/src/assets/images/history_archive_exhibit_1796595979539.jpg"
+            bannerImage={MUSEUM_ASSETS.historyArchive}
             memories={memories}
             favoriteIds={favoriteIds}
             recentlyViewedIds={recentlyViewedIds}
@@ -1619,7 +1652,7 @@ export default function App() {
             section="village"
             title="My Village Heritage Pavilion"
             subtitle="Preserve village streets, ancestral landscapes, folk culture, elders' voices, and cherished community traditions."
-            bannerImage="/src/assets/images/village_heritage_landscape_1796595979627.jpg"
+            bannerImage={MUSEUM_ASSETS.villageHeritage}
             memories={memories}
             favoriteIds={favoriteIds}
             recentlyViewedIds={recentlyViewedIds}
@@ -1641,7 +1674,7 @@ export default function App() {
             section="incidents"
             title="Accidents & Incidents Public-Interest Archive"
             subtitle="Dignified public-interest records, dates, locations, news references, and safety awareness with clear verification labels."
-            bannerImage="/src/assets/images/community_observatory_1796595980553.jpg"
+            bannerImage={MUSEUM_ASSETS.communityObservatory}
             memories={memories}
             favoriteIds={favoriteIds}
             recentlyViewedIds={recentlyViewedIds}

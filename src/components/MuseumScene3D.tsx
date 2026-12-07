@@ -360,10 +360,14 @@ export const MuseumScene3D: React.FC<MuseumScene3DProps> = ({
     scene.background = new THREE.Color(0x050816);
     scene.fog = new THREE.FogExp2(0x050816, 0.024);
 
-    // Mandatory RoomEnvironment IBL
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    // Mandatory RoomEnvironment IBL (fall back gracefully if shader compile fails)
+    try {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    } catch {
+      // Proceed without PMREM environment on restricted GPUs
+    }
 
     const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 120);
     camera.position.set(0, 5.8, 15.5);
@@ -697,7 +701,11 @@ export const MuseumScene3D: React.FC<MuseumScene3DProps> = ({
     window.addEventListener('resize', onResize);
 
     if (!isSoftwareGl) {
-      renderer.compile(scene, camera);
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // Non-fatal; continue rendering
+      }
     }
 
     const clock = new THREE.Clock();
@@ -705,16 +713,20 @@ export const MuseumScene3D: React.FC<MuseumScene3DProps> = ({
     let disposed = false;
 
     function afterDraw(cb: () => void) {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
+      const gl = renderer.getContext() as Partial<WebGL2RenderingContext> | null;
+      if (!gl || typeof gl.fenceSync !== 'function' || typeof gl.getSyncParameter !== 'function') {
+        frameId = window.setTimeout(cb, 80);
+        return;
+      }
+      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE!, 0);
+      gl.flush?.();
       const poll = () => {
         if (disposed) return;
-        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+        const state = sync && gl.getSyncParameter!(sync, gl.SYNC_STATUS!);
         if (state === gl.UNSIGNALED) {
           frameId = window.setTimeout(poll, 5);
         } else {
-          if (sync) gl.deleteSync(sync);
+          if (sync) gl.deleteSync?.(sync);
           frameId = window.setTimeout(cb, 80);
         }
       };
@@ -723,51 +735,56 @@ export const MuseumScene3D: React.FC<MuseumScene3DProps> = ({
 
     function tick() {
       if (disposed) return;
-      const delta = Math.min(clock.getDelta(), 0.1);
-      const elapsed = clock.getElapsedTime();
+      try {
+        const delta = Math.min(clock.getDelta(), 0.1);
+        const elapsed = clock.getElapsedTime();
 
-      // Animate central spire & celestial rings
-      crystal.rotation.y += delta * 0.45;
-      crystal.position.y = 2.15 + Math.sin(elapsed * 1.4) * 0.08;
-      astroRing1.rotation.y += delta * 0.35;
-      astroRing1.rotation.x = Math.sin(elapsed * 0.5) * 0.25;
-      astroRing2.rotation.z -= delta * 0.3;
+        // Animate central spire & celestial rings
+        crystal.rotation.y += delta * 0.45;
+        crystal.position.y = 2.15 + Math.sin(elapsed * 1.4) * 0.08;
+        astroRing1.rotation.y += delta * 0.35;
+        astroRing1.rotation.x = Math.sin(elapsed * 0.5) * 0.25;
+        astroRing2.rotation.z -= delta * 0.3;
 
-      for (let i = 0; i < portalCrystals.length; i++) {
-        portalCrystals[i].rotation.y += delta * 0.9;
-        portalCrystals[i].position.y = 3.85 + Math.sin(elapsed * 1.8 + i) * 0.08;
-      }
-
-      for (let i = 0; i < flowers.length; i++) {
-        flowers[i].rotation.y = Math.sin(elapsed * 0.5 + i) * 0.08;
-      }
-
-      particles.rotation.y += delta * 0.025;
-
-      // Smooth exponential camera preset damping
-      if (transitionActiveRef.current) {
-        const preset = WING_PRESETS.find((w) => w.id === activeWingRef.current) || WING_PRESETS[0];
-        _targetCam.set(...preset.camPos);
-        _targetLook.set(...preset.target);
-        camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetCam.x, 3.6, delta);
-        camera.position.y = THREE.MathUtils.damp(camera.position.y, _targetCam.y, 3.6, delta);
-        camera.position.z = THREE.MathUtils.damp(camera.position.z, _targetCam.z, 3.6, delta);
-        controls.target.x = THREE.MathUtils.damp(controls.target.x, _targetLook.x, 4.2, delta);
-        controls.target.y = THREE.MathUtils.damp(controls.target.y, _targetLook.y, 4.2, delta);
-        controls.target.z = THREE.MathUtils.damp(controls.target.z, _targetLook.z, 4.2, delta);
-
-        if (camera.position.distanceTo(_targetCam) < 0.05) {
-          transitionActiveRef.current = false;
+        for (let i = 0; i < portalCrystals.length; i++) {
+          portalCrystals[i].rotation.y += delta * 0.9;
+          portalCrystals[i].position.y = 3.85 + Math.sin(elapsed * 1.8 + i) * 0.08;
         }
-      }
 
-      controls.update();
-      renderer.render(scene, camera);
+        for (let i = 0; i < flowers.length; i++) {
+          flowers[i].rotation.y = Math.sin(elapsed * 0.5 + i) * 0.08;
+        }
 
-      if (isSoftwareGl) {
-        afterDraw(tick);
-      } else {
-        frameId = requestAnimationFrame(tick);
+        particles.rotation.y += delta * 0.025;
+
+        // Smooth exponential camera preset damping
+        if (transitionActiveRef.current) {
+          const preset = WING_PRESETS.find((w) => w.id === activeWingRef.current) || WING_PRESETS[0];
+          _targetCam.set(...preset.camPos);
+          _targetLook.set(...preset.target);
+          camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetCam.x, 3.6, delta);
+          camera.position.y = THREE.MathUtils.damp(camera.position.y, _targetCam.y, 3.6, delta);
+          camera.position.z = THREE.MathUtils.damp(camera.position.z, _targetCam.z, 3.6, delta);
+          controls.target.x = THREE.MathUtils.damp(controls.target.x, _targetLook.x, 4.2, delta);
+          controls.target.y = THREE.MathUtils.damp(controls.target.y, _targetLook.y, 4.2, delta);
+          controls.target.z = THREE.MathUtils.damp(controls.target.z, _targetLook.z, 4.2, delta);
+
+          if (camera.position.distanceTo(_targetCam) < 0.05) {
+            transitionActiveRef.current = false;
+          }
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+
+        if (isSoftwareGl) {
+          afterDraw(tick);
+        } else {
+          frameId = requestAnimationFrame(tick);
+        }
+      } catch {
+        disposed = true;
+        onFallbackRef.current();
       }
     }
 

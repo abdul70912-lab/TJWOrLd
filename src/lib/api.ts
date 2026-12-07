@@ -14,7 +14,12 @@ export function sanitizeSafeUrl(url?: string | null): string | undefined {
   if (!url || typeof url !== 'string') return undefined;
   const trimmed = url.trim();
   if (!trimmed) return undefined;
-  if (trimmed.startsWith('/api/files/') || trimmed.startsWith('/src/assets/')) {
+  if (
+    trimmed.startsWith('/api/files/') ||
+    trimmed.startsWith('/src/assets/') ||
+    trimmed.startsWith('/assets/') ||
+    trimmed.startsWith('./assets/')
+  ) {
     if (trimmed.startsWith('//') || trimmed.includes('..')) return undefined;
     return trimmed;
   }

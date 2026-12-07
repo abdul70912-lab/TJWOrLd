@@ -1,13 +1,45 @@
-import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
+import { Auth, getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { doc, Firestore, getDocFromServer, getFirestore } from 'firebase/firestore';
+import rawFirebaseConfig from '../../firebase-applet-config.json';
 
 export const BOOTSTRAP_ADMIN_EMAIL = 'abdul70912@gmail.com';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-export const auth = getAuth(app);
+const env = typeof import.meta !== 'undefined' && import.meta.env ? import.meta.env : ({} as Record<string, string | undefined>);
+
+const resolvedConfig = {
+  apiKey: env.VITE_FIREBASE_API_KEY || rawFirebaseConfig?.apiKey || '',
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || rawFirebaseConfig?.authDomain || '',
+  projectId: env.VITE_FIREBASE_PROJECT_ID || rawFirebaseConfig?.projectId || '',
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || rawFirebaseConfig?.storageBucket || '',
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || rawFirebaseConfig?.messagingSenderId || '',
+  appId: env.VITE_FIREBASE_APP_ID || rawFirebaseConfig?.appId || '',
+  firestoreDatabaseId: env.VITE_FIREBASE_DATABASE_ID || rawFirebaseConfig?.firestoreDatabaseId || '',
+};
+
+export let firebaseInitError: string | null = null;
+let app: FirebaseApp;
+let db: Firestore;
+let auth: Auth;
+
+try {
+  if (!resolvedConfig.apiKey || !resolvedConfig.projectId || !resolvedConfig.appId) {
+    throw new Error('Firebase configuration is incomplete. Check firebase-applet-config.json or VITE_FIREBASE_* environment variables.');
+  }
+  app = getApps().length ? getApp() : initializeApp(resolvedConfig);
+  db = resolvedConfig.firestoreDatabaseId
+    ? getFirestore(app, resolvedConfig.firestoreDatabaseId)
+    : getFirestore(app);
+  auth = getAuth(app);
+} catch (err) {
+  firebaseInitError = err instanceof Error ? err.message : 'Unable to initialize Firebase.';
+  console.error('Firebase initialization warning:', firebaseInitError);
+  app = getApps().length ? getApp() : initializeApp({ apiKey: 'unconfigured', projectId: 'unconfigured', appId: 'unconfigured' });
+  db = getFirestore(app);
+  auth = getAuth(app);
+}
+
+export { db, auth };
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
